@@ -33,7 +33,7 @@ const parseVeNumber = (raw) => {
   } else if (s.includes(',')) {
     const parts = s.split(',');
     // Si hay una sola coma y 1-4 decimales, es decimal; si hay varias, son miles
-    if (parts.length === 2 && parts[1].length <= 4) {
+    if (parts.length === 2 && parts[1].length <= 8) {
       s = s.replace(',', '.');
     } else {
       s = s.replace(/,/g, '');
