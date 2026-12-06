@@ -32,7 +32,7 @@ const parseVeNumber = (raw) => {
     }
   } else if (s.includes(',')) {
     const parts = s.split(',');
-    // Si hay una sola coma y 1-2 decimales, es decimal; si hay varias, son miles
+    // Si hay una sola coma y 1-4 decimales, es decimal; si hay varias, son miles
     if (parts.length === 2 && parts[1].length <= 4) {
       s = s.replace(',', '.');
     } else {
@@ -89,20 +89,30 @@ function getInsecure(url) {
 }
 
 function rateIn(html, id) {
-  // Busca el bloque con id="dolar" o id="euro" y extrae el primer número dentro de <strong> o texto cercano
-  const blockMatch = html.match(new RegExp(`id=["']${id}["'][\\s\\S]{0,600}?<\\/div>`, 'i'));
-  const scope = blockMatch ? blockMatch[0] : html;
+  const idx = html.search(new RegExp(`id=["']${id}["']`, 'i'));
+  if (idx === -1) return 0;
 
-  const strongMatch = scope.match(/<strong[^>]*>([\s\S]*?)<\/strong>/i);
-  if (strongMatch) {
-    const val = parseVeNumber(strongMatch[1]);
+  // Toma un fragmento amplio desde el id para no cortar antes de </strong>
+  const chunk = html.slice(idx, idx + 1800);
+
+  // 1) Busca todos los <strong> dentro del bloque y elige el número decimal (> 0)
+  const strongs = [...chunk.matchAll(/<strong[^>]*>([\s\S]*?)<\/strong>/gi)];
+  for (const m of strongs) {
+    const rawText = m[1].replace(/<[^>]+>/g, '').trim();
+    if (/[.,]\d+/.test(rawText)) {
+      const val = parseVeNumber(rawText);
+      if (val > 0) return val;
+    }
+  }
+
+  // 2) Si ningún <strong> tuvo decimal explícito, toma el primer <strong> con número válido
+  for (const m of strongs) {
+    const rawText = m[1].replace(/<[^>]+>/g, '').trim();
+    const val = parseVeNumber(rawText);
     if (val > 0) return val;
   }
 
-  const fallbackMatch = html.match(
-    new RegExp(`id=["']${id}["'][\\s\\S]{0,300}?([\\d.,]+)`, 'i')
-  );
-  return fallbackMatch ? parseVeNumber(fallbackMatch[1]) : 0;
+  return 0;
 }
 
 function extractValueDate(html) {
