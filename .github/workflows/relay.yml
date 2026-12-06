@@ -1,0 +1,21 @@
+name: relay-tasas
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'   # cada 10 min (GitHub puede retrasarlo unos minutos)
+  workflow_dispatch:          # botón "Run workflow" para probar a mano
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node relay/relay.mjs
+        env:
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+          WAVESOFT_KEY: ${{ secrets.WAVESOFT_KEY }}
